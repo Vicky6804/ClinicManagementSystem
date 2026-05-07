@@ -1,0 +1,2407 @@
+openapi: 3.0.0
+info:
+  title: Hospital CMS API
+  version: 1.0.0
+  description: API documentation for the Hospital CMS application
+servers:
+  - url: http://localhost:3000/api
+    description: Local Development Server
+tags:
+  - name: Auth
+    description: User authentication operations
+  - name: Appointments
+    description: Managing patient appointments
+  - name: Billing
+    description: Operations related to bills, bill items, and payments
+  - name: Doctors
+    description: Managing doctor records
+  - name: Patients
+    description: Managing patient records
+  - name: Visits & Vitals
+    description: Handling patient visits and initial vital signs
+  - name: Prescriptions
+    description: Managing prescriptions and prescription items
+  - name: Inventory & Products
+    description: Operations for products, batches, and stock ledger
+  - name: Purchasing & Vendors
+    description: Managing purchase orders and vendors
+  - name: Staff Management
+    description: Managing staff members and their roles
+paths:
+  /auth/signup:
+    post:
+      tags:
+        - Auth
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+                - role
+              properties:
+                email:
+                  type: string
+                  format: email
+                  description: User's email address
+                password:
+                  type: string
+                  format: password
+                  description: User's password
+                role:
+                  type: string
+                  description: User's role (e.g., admin, doctor, patient)
+      responses:
+        '201':
+          description: User created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: User created successfully
+                  uid:
+                    type: string
+                    example: someFirebaseUid
+        '400':
+          description: Bad request (e.g., missing fields)
+        '500':
+          description: Internal server error
+  /auth/login:
+    post:
+      tags:
+        - Auth
+      summary: Log in a user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                  description: User's email address
+                password:
+                  type: string
+                  format: password
+                  description: User's password
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Login successful
+                  customToken:
+                    type: string
+                    description: Firebase custom token for client-side sign-in
+        '400':
+          description: Bad request (e.g., missing fields)
+        '401':
+          description: Invalid credentials
+        '500':
+          description: Internal server error
+  /appointment:
+    get:
+      tags:
+        - Appointments
+      summary: Get all appointments
+      security:
+        - ApiKeyAuth: []
+      responses:
+        '200':
+          description: A list of appointments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Appointment'
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    post:
+      tags:
+        - Appointments
+      summary: Create a new appointment
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppointmentInput'
+      responses:
+        '200':
+          description: Appointment added successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    put:
+      tags:
+        - Appointments
+      summary: Update an existing appointment
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppointmentInput'
+      responses:
+        '200':
+          description: Appointment updated successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    delete:
+      tags:
+        - Appointments
+      summary: Delete an appointment
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - in: query
+          name: id
+          schema:
+            type: string
+          required: true
+          description: The ID of the appointment to delete
+      responses:
+        '200':
+          description: Appointment and related visit records deleted successfully
+        '400':
+          description: Appointment_id is required
+        '401':
+          description: Unauthorized
+        '409':
+          description: Conflict, entry is referenced by other records
+        '500':
+          description: Internal server error
+  /bill_items:
+    get:
+      tags:
+        - Billing
+      summary: Get all bill items
+      security:
+        - ApiKeyAuth: []
+      responses:
+        '200':
+          description: A list of bill items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BillItem'
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    post:
+      tags:
+        - Billing
+      summary: Create a new bill item
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BillItemInput'
+      responses:
+        '200':
+          description: Bill item added successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    put:
+      tags:
+        - Billing
+      summary: Update an existing bill item
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BillItemInput'
+      responses:
+        '200':
+          description: Bill item updated successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    delete:
+      tags:
+        - Billing
+      summary: Delete a bill item
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - in: query
+          name: id
+          schema:
+            type: string
+          required: true
+          description: The ID of the bill item to delete
+      responses:
+        '200':
+          description: Bill item deleted successfully
+        '400':
+          description: Bill_item_id is required
+        '401':
+          description: Unauthorized
+        '409':
+          description: Conflict, entry is referenced by other records
+        '500':
+          description: Internal server error
+  /bills:
+    get:
+      tags:
+        - Billing
+      summary: Get all bills
+      security:
+        - ApiKeyAuth: []
+      responses:
+        '200':
+          description: A list of bills
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Bill'
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    post:
+      tags:
+        - Billing
+      summary: Create a new bill
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BillInput'
+      responses:
+        '200':
+          description: Bill added successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    put:
+      tags:
+        - Billing
+      summary: Update an existing bill
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BillInput'
+      responses:
+        '200':
+          description: Bill updated successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    delete:
+      tags:
+        - Billing
+      summary: Delete a bill
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - in: query
+          name: id
+          schema:
+            type: string
+          required: true
+          description: The ID of the bill to delete
+      responses:
+        '200':
+          description: Bill and associated records deleted successfully
+        '400':
+          description: Bill_id is required
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+  /doctors:
+    get:
+      tags:
+        - Doctors
+      summary: Get all doctors
+      security:
+        - ApiKeyAuth: []
+      responses:
+        '200':
+          description: A list of doctors
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Doctor'
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    post:
+      tags:
+        - Doctors
+      summary: Create a new doctor
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DoctorInput'
+      responses:
+        '200':
+          description: Doctor added successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    put:
+      tags:
+        - Doctors
+      summary: Update an existing doctor
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DoctorInput'
+      responses:
+        '200':
+          description: Doctor updated successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    delete:
+      tags:
+        - Doctors
+      summary: Delete a doctor
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - in: query
+          name: id
+          schema:
+            type: string
+          required: true
+          description: The ID of the doctor to delete
+      responses:
+        '200':
+          description: Doctor and all related direct records deleted successfully
+        '400':
+          description: Doctor_id is required
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+  /initial_vitals:
+    get:
+      tags:
+        - Visits & Vitals
+      summary: Get all initial vitals records
+      security:
+        - ApiKeyAuth: []
+      responses:
+        '200':
+          description: A list of initial vitals records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InitialVitals'
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    post:
+      tags:
+        - Visits & Vitals
+      summary: Create a new initial vitals record
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InitialVitalsInput'
+      responses:
+        '200':
+          description: Initial vitals record added successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    put:
+      tags:
+        - Visits & Vitals
+      summary: Update an existing initial vitals record
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InitialVitalsInput'
+      responses:
+        '200':
+          description: Initial vitals record updated successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    delete:
+      tags:
+        - Visits & Vitals
+      summary: Delete an initial vitals record
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - in: query
+          name: id
+          schema:
+            type: string
+          required: true
+          description: The ID of the initial vitals record to delete
+      responses:
+        '200':
+          description: Initial vitals record deleted successfully
+        '400':
+          description: Vitals_id is required
+        '401':
+          description: Unauthorized
+        '409':
+          description: Conflict, entry is referenced by other records
+        '500':
+          description: Internal server error
+  /patient_visit:
+    get:
+      tags:
+        - Visits & Vitals
+      summary: Get all patient visits
+      security:
+        - ApiKeyAuth: []
+      responses:
+        '200':
+          description: A list of patient visits
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PatientVisit'
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    post:
+      tags:
+        - Visits & Vitals
+      summary: Create a new patient visit
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatientVisitInput'
+      responses:
+        '200':
+          description: Patient visit added successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    put:
+      tags:
+        - Visits & Vitals
+      summary: Update an existing patient visit
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatientVisitInput'
+      responses:
+        '200':
+          description: Patient visit updated successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    delete:
+      tags:
+        - Visits & Vitals
+      summary: Delete a patient visit
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - in: query
+          name: id
+          schema:
+            type: string
+          required: true
+          description: The ID of the patient visit to delete
+      responses:
+        '200':
+          description: Patient visit and its vitals deleted successfully
+        '400':
+          description: Encounter_id is required
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+  /patients:
+    get:
+      tags:
+        - Patients
+      summary: Get all patients
+      security:
+        - ApiKeyAuth: []
+      responses:
+        '200':
+          description: A list of patients
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Patient'
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    post:
+      tags:
+        - Patients
+      summary: Create a new patient
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatientInput'
+      responses:
+        '200':
+          description: Patient added successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    put:
+      tags:
+        - Patients
+      summary: Update an existing patient
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatientInput'
+      responses:
+        '200':
+          description: Patient updated successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    delete:
+      tags:
+        - Patients
+      summary: Delete a patient
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - in: query
+          name: id
+          schema:
+            type: string
+          required: true
+          description: The ID of the patient to delete
+      responses:
+        '200':
+          description: Patient and all related direct records deleted successfully
+        '400':
+          description: Patient_id is required
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+  /payment:
+    get:
+      tags:
+        - Billing
+      summary: Get all payments
+      security:
+        - ApiKeyAuth: []
+      responses:
+        '200':
+          description: A list of payments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Payment'
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    post:
+      tags:
+        - Billing
+      summary: Create a new payment
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentInput'
+      responses:
+        '200':
+          description: Payment added successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    put:
+      tags:
+        - Billing
+      summary: Update an existing payment
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentInput'
+      responses:
+        '200':
+          description: Payment updated successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    delete:
+      tags:
+        - Billing
+      summary: Delete a payment
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - in: query
+          name: id
+          schema:
+            type: string
+          required: true
+          description: The ID of the payment to delete
+      responses:
+        '200':
+          description: Payment deleted successfully
+        '400':
+          description: Payment_id is required
+        '401':
+          description: Unauthorized
+        '409':
+          description: Conflict, entry is referenced by other records
+        '500':
+          description: Internal server error
+  /prescription_item:
+    get:
+      tags:
+        - Prescriptions
+      summary: Get all prescription items
+      security:
+        - ApiKeyAuth: []
+      responses:
+        '200':
+          description: A list of prescription items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PrescriptionItem'
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    post:
+      tags:
+        - Prescriptions
+      summary: Create a new prescription item
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PrescriptionItemInput'
+      responses:
+        '200':
+          description: Prescription item added successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    put:
+      tags:
+        - Prescriptions
+      summary: Update an existing prescription item
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PrescriptionItemInput'
+      responses:
+        '200':
+          description: Prescription item updated successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    delete:
+      tags:
+        - Prescriptions
+      summary: Delete a prescription item
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - in: query
+          name: id
+          schema:
+            type: string
+          required: true
+          description: The ID of the prescription item to delete
+      responses:
+        '200':
+          description: Prescription item deleted successfully
+        '400':
+          description: Prescription_item_id is required
+        '401':
+          description: Unauthorized
+        '409':
+          description: Conflict, entry is referenced by other records
+        '500':
+          description: Internal server error
+  /prescriptions:
+    get:
+      tags:
+        - Prescriptions
+      summary: Get all prescriptions
+      security:
+        - ApiKeyAuth: []
+      responses:
+        '200':
+          description: A list of prescriptions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Prescription'
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    post:
+      tags:
+        - Prescriptions
+      summary: Create a new prescription
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PrescriptionInput'
+      responses:
+        '200':
+          description: Prescription added successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    put:
+      tags:
+        - Prescriptions
+      summary: Update an existing prescription
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PrescriptionInput'
+      responses:
+        '200':
+          description: Prescription updated successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    delete:
+      tags:
+        - Prescriptions
+      summary: Delete a prescription
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - in: query
+          name: id
+          schema:
+            type: string
+          required: true
+          description: The ID of the prescription to delete
+      responses:
+        '200':
+          description: Prescription and its items deleted successfully
+        '400':
+          description: Prescription_id is required
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+  /product_batches:
+    get:
+      tags:
+        - Inventory & Products
+      summary: Get all product batches
+      security:
+        - ApiKeyAuth: []
+      responses:
+        '200':
+          description: A list of product batches
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProductBatch'
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    post:
+      tags:
+        - Inventory & Products
+      summary: Create a new product batch
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductBatchInput'
+      responses:
+        '200':
+          description: Product batch added successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    put:
+      tags:
+        - Inventory & Products
+      summary: Update an existing product batch
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductBatchInput'
+      responses:
+        '200':
+          description: Product batch updated successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    delete:
+      tags:
+        - Inventory & Products
+      summary: Delete a product batch
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - in: query
+          name: id
+          schema:
+            type: string
+          required: true
+          description: The ID of the product batch to delete
+      responses:
+        '200':
+          description: Batch and related ledger entries deleted successfully
+        '400':
+          description: Batch_id is required
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+  /products:
+    get:
+      tags:
+        - Inventory & Products
+      summary: Get all products
+      security:
+        - ApiKeyAuth: []
+      responses:
+        '200':
+          description: A list of products
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Product'
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    post:
+      tags:
+        - Inventory & Products
+      summary: Create a new product
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductInput'
+      responses:
+        '200':
+          description: Product added successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    put:
+      tags:
+        - Inventory & Products
+      summary: Update an existing product
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductInput'
+      responses:
+        '200':
+          description: Product updated successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    delete:
+      tags:
+        - Inventory & Products
+      summary: Delete a product
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - in: query
+          name: id
+          schema:
+            type: string
+          required: true
+          description: The ID of the product to delete
+      responses:
+        '200':
+          description: Product and related records deleted successfully
+        '400':
+          description: Product_id is required
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+  /purchase_orders:
+    get:
+      tags:
+        - Purchasing & Vendors
+      summary: Get all purchase orders
+      security:
+        - ApiKeyAuth: []
+      responses:
+        '200':
+          description: A list of purchase orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PurchaseOrder'
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    post:
+      tags:
+        - Purchasing & Vendors
+      summary: Create a new purchase order
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchaseOrderInput'
+      responses:
+        '200':
+          description: Purchase order added successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    put:
+      tags:
+        - Purchasing & Vendors
+      summary: Update an existing purchase order
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchaseOrderInput'
+      responses:
+        '200':
+          description: Purchase order updated successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    delete:
+      tags:
+        - Purchasing & Vendors
+      summary: Delete a purchase order
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - in: query
+          name: id
+          schema:
+            type: string
+          required: true
+          description: The ID of the purchase order to delete
+      responses:
+        '200':
+          description: Purchase order and its items deleted successfully
+        '400':
+          description: Po_id is required
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+  /purchase_orders_items:
+    get:
+      tags:
+        - Purchasing & Vendors
+      summary: Get all purchase order items
+      security:
+        - ApiKeyAuth: []
+      responses:
+        '200':
+          description: A list of purchase order items
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PurchaseOrderItem'
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    post:
+      tags:
+        - Purchasing & Vendors
+      summary: Create a new purchase order item
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchaseOrderItemInput'
+      responses:
+        '200':
+          description: Purchase order item added successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    put:
+      tags:
+        - Purchasing & Vendors
+      summary: Update an existing purchase order item
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchaseOrderItemInput'
+      responses:
+        '200':
+          description: Purchase order item updated successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    delete:
+      tags:
+        - Purchasing & Vendors
+      summary: Delete a purchase order item
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - in: query
+          name: id
+          schema:
+            type: string
+          required: true
+          description: The ID of the purchase order item to delete
+      responses:
+        '200':
+          description: Purchase order item deleted successfully
+        '400':
+          description: Po_item_id is required
+        '401':
+          description: Unauthorized
+        '409':
+          description: Conflict, entry is referenced by other records
+        '500':
+          description: Internal server error
+  /staffs:
+    get:
+      tags:
+        - Staff Management
+      summary: Get all staff members
+      security:
+        - ApiKeyAuth: []
+      responses:
+        '200':
+          description: A list of staff members
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Staff'
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    post:
+      tags:
+        - Staff Management
+      summary: Create a new staff member
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffInput'
+      responses:
+        '200':
+          description: Staff member added successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    put:
+      tags:
+        - Staff Management
+      summary: Update an existing staff member
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffInput'
+      responses:
+        '200':
+          description: Staff member updated successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    delete:
+      tags:
+        - Staff Management
+      summary: Delete a staff member
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - in: query
+          name: id
+          schema:
+            type: string
+          required: true
+          description: The ID of the staff member to delete
+      responses:
+        '200':
+          description: Staff member deleted successfully
+        '400':
+          description: Staff_id is required
+        '401':
+          description: Unauthorized
+        '409':
+          description: Conflict, entry is referenced by other records
+        '500':
+          description: Internal server error
+  /staffs_role:
+    get:
+      tags:
+        - Staff Management
+      summary: Get all staff roles
+      security:
+        - ApiKeyAuth: []
+      responses:
+        '200':
+          description: A list of staff roles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StaffRole'
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    post:
+      tags:
+        - Staff Management
+      summary: Create a new staff role
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffRoleInput'
+      responses:
+        '200':
+          description: Staff role added successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    put:
+      tags:
+        - Staff Management
+      summary: Update an existing staff role
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffRoleInput'
+      responses:
+        '200':
+          description: Staff role updated successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    delete:
+      tags:
+        - Staff Management
+      summary: Delete a staff role
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - in: query
+          name: id
+          schema:
+            type: string
+          required: true
+          description: The ID of the staff role to delete
+      responses:
+        '200':
+          description: Staff role and associated staff deleted successfully
+        '400':
+          description: Role_id is required
+        '401':
+          description: Unauthorized
+        '500':
+          description: Failed to delete role
+  /stock_ledger:
+    get:
+      tags:
+        - Inventory & Products
+      summary: Get all stock ledger entries
+      security:
+        - ApiKeyAuth: []
+      responses:
+        '200':
+          description: A list of stock ledger entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StockLedger'
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    post:
+      tags:
+        - Inventory & Products
+      summary: Create a new stock ledger entry
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StockLedgerInput'
+      responses:
+        '200':
+          description: Stock ledger entry added successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    put:
+      tags:
+        - Inventory & Products
+      summary: Update an existing stock ledger entry
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StockLedgerInput'
+      responses:
+        '200':
+          description: Stock ledger entry updated successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    delete:
+      tags:
+        - Inventory & Products
+      summary: Delete a stock ledger entry
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - in: query
+          name: id
+          schema:
+            type: string
+          required: true
+          description: The ID of the stock ledger entry to delete
+      responses:
+        '200':
+          description: Stock ledger entry deleted successfully
+        '400':
+          description: Ledger_id is required
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+  /vendors:
+    get:
+      tags:
+        - Purchasing & Vendors
+      summary: Get all vendors
+      security:
+        - ApiKeyAuth: []
+      responses:
+        '200':
+          description: A list of vendors
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Vendor'
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    post:
+      tags:
+        - Purchasing & Vendors
+      summary: Create a new vendor
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VendorInput'
+      responses:
+        '200':
+          description: Vendor added successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    put:
+      tags:
+        - Purchasing & Vendors
+      summary: Update an existing vendor
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VendorInput'
+      responses:
+        '200':
+          description: Vendor updated successfully
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+    delete:
+      tags:
+        - Purchasing & Vendors
+      summary: Delete a vendor
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - in: query
+          name: id
+          schema:
+            type: string
+          required: true
+          description: The ID of the vendor to delete
+      responses:
+        '200':
+          description: Vendor and related records deleted successfully
+        '400':
+          description: Vendor_id is required
+        '401':
+          description: Unauthorized
+        '500':
+          description: Failed to delete vendor
+components:
+  schemas:
+    Appointment:
+      type: object
+      properties:
+        Appointment_id:
+          type: string
+          example: "123"
+        Patient_id:
+          type: string
+          example: "P001"
+        Doctor_id:
+          type: string
+          example: "D001"
+        Appointment_date:
+          type: string
+          format: date
+          example: "2025-01-01"
+        Appointment_time:
+          type: string
+          example: "10:00:00"
+        Status:
+          type: string
+          example: "Scheduled"
+    AppointmentInput:
+      type: object
+      properties:
+        Appointment_id:
+          type: string
+          example: "123"
+          description: Optional for POST, required for PUT
+        Patient_id:
+          type: string
+          example: "P001"
+        Doctor_id:
+          type: string
+          example: "D001"
+        Appointment_date:
+          type: string
+          format: date
+          example: "2025-01-01"
+        Appointment_time:
+          type: string
+          example: "10:00:00"
+        Status:
+          type: string
+          example: "Scheduled"
+    BillItem:
+      type: object
+      properties:
+        Bill_item_id:
+          type: string
+          example: "BI001"
+        Bill_id:
+          type: string
+          example: "B001"
+        Product_id:
+          type: string
+          example: "PROD001"
+        Quantity:
+          type: integer
+          example: 2
+        Unit_price:
+          type: number
+          format: float
+          example: 150.75
+        Total_price:
+          type: number
+          format: float
+          example: 301.50
+    BillItemInput:
+      type: object
+      properties:
+        Bill_item_id:
+          type: string
+          example: "BI001"
+          description: Optional for POST, required for PUT
+        Bill_id:
+          type: string
+          example: "B001"
+        Product_id:
+          type: string
+          example: "PROD001"
+        Quantity:
+          type: integer
+          example: 2
+        Unit_price:
+          type: number
+          format: float
+          example: 150.75
+        Total_price:
+          type: number
+          format: float
+          example: 301.50
+    Bill:
+      type: object
+      properties:
+        Bill_id:
+          type: string
+          example: "B001"
+        Patient_id:
+          type: string
+          example: "P001"
+        Bill_date:
+          type: string
+          format: date
+          example: "2025-01-01"
+        Total_amount:
+          type: number
+          format: float
+          example: 500.00
+        Paid_amount:
+          type: number
+          format: float
+          example: 500.00
+        Due_amount:
+          type: number
+          format: float
+          example: 0.00
+        Status:
+          type: string
+          example: "Paid"
+    BillInput:
+      type: object
+      properties:
+        Bill_id:
+          type: string
+          example: "B001"
+          description: Optional for POST, required for PUT
+        Patient_id:
+          type: string
+          example: "P001"
+        Bill_date:
+          type: string
+          format: date
+          example: "2025-01-01"
+        Total_amount:
+          type: number
+          format: float
+          example: 500.00
+        Paid_amount:
+          type: number
+          format: float
+          example: 500.00
+        Due_amount:
+          type: number
+          format: float
+          example: 0.00
+        Status:
+          type: string
+          example: "Paid"
+    Doctor:
+      type: object
+      properties:
+        Doctor_id:
+          type: string
+          example: "D001"
+        First_name:
+          type: string
+          example: "John"
+        Last_name:
+          type: string
+          example: "Doe"
+        Specialization:
+          type: string
+          example: "Cardiology"
+        Phone_number:
+          type: string
+          example: "123-456-7890"
+        Email:
+          type: string
+          format: email
+          example: "john.doe@example.com"
+    DoctorInput:
+      type: object
+      properties:
+        Doctor_id:
+          type: string
+          example: "D001"
+          description: Optional for POST, required for PUT
+        First_name:
+          type: string
+          example: "John"
+        Last_name:
+          type: string
+          example: "Doe"
+        Specialization:
+          type: string
+          example: "Cardiology"
+        Phone_number:
+          type: string
+          example: "123-456-7890"
+        Email:
+          type: string
+          format: email
+          example: "john.doe@example.com"
+    InitialVitals:
+      type: object
+      properties:
+        Vitals_id:
+          type: string
+          example: "V001"
+        Encounter_id:
+          type: string
+          example: "E001"
+        BP:
+          type: string
+          example: "120/80"
+        Heart_rate:
+          type: integer
+          example: 72
+        Temp:
+          type: number
+          format: float
+          example: 98.6
+        Weight:
+          type: number
+          format: float
+          example: 70.5
+        Height:
+          type: number
+          format: float
+          example: 175.0
+        Created_at:
+          type: string
+          format: date-time
+          example: "2025-01-01T10:00:00Z"
+    InitialVitalsInput:
+      type: object
+      required:
+        - Encounter_id
+        - BP
+        - Heart_rate
+        - Temp
+        - Weight
+        - Height
+      properties:
+        Vitals_id:
+          type: string
+          example: "V001"
+          description: Optional for POST, required for PUT
+        Encounter_id:
+          type: integer
+          example: 1
+          description: The ID of an existing patient visit (foreign key to patient_visit table). This ID must already exist in the `patient_visit` table.
+        BP:
+          type: string
+          example: "120/80"
+        Heart_rate:
+          type: integer
+          example: 72
+        Temp:
+          type: number
+          format: float
+          example: 98.6
+        Weight:
+          type: number
+          format: float
+          example: 70.5
+        Height:
+          type: number
+          format: float
+          example: 175.0
+    PatientVisit:
+      type: object
+      properties:
+        Encounter_id:
+          type: string
+          example: "PV001"
+        Patient_id:
+          type: string
+          example: "P001"
+        Doctor_id:
+          type: string
+          example: "D001"
+        Appointment_id:
+          type: string
+          example: "123"
+        Visit_date:
+          type: string
+          format: date
+          example: "2025-01-01"
+        Visit_type:
+          type: string
+          example: "Follow-up"
+        Diagnosis:
+          type: string
+          example: "Common cold"
+        Treatment:
+          type: string
+          example: "Rest and fluids"
+    PatientVisitInput:
+      type: object
+      properties:
+        Encounter_id:
+          type: string
+          example: "PV001"
+          description: Optional for POST, required for PUT
+        Patient_id:
+          type: string
+          example: "P001"
+        Doctor_id:
+          type: string
+          example: "D001"
+        Appointment_id:
+          type: string
+          example: "123"
+        Visit_date:
+          type: string
+          format: date
+          example: "2025-01-01"
+        Visit_type:
+          type: string
+          example: "Follow-up"
+        Diagnosis:
+          type: string
+          example: "Common cold"
+        Treatment:
+          type: string
+          example: "Rest and fluids"
+    Patient:
+      type: object
+      properties:
+        Patient_id:
+          type: string
+          example: "P001"
+        Name:
+          type: string
+          example: "Jane Doe"
+        DOB:
+          type: string
+          format: date
+          example: "1990-05-15"
+        Gender:
+          type: string
+          example: "Female"
+        Phn_no:
+          type: string
+          example: "987-654-3210"
+        Email:
+          type: string
+          format: email
+          example: "jane.doe@example.com"
+        Address:
+          type: string
+          example: "123 Main St, Anytown"
+        Created_at:
+          type: string
+          format: date-time
+          example: "2025-01-01T10:00:00Z"
+    PatientInput:
+      type: object
+      properties:
+        Patient_id:
+          type: string
+          example: "P001"
+          description: Optional for POST, required for PUT
+        Name:
+          type: string
+          example: "Jane Doe"
+        DOB:
+          type: string
+          format: date
+          example: "1990-05-15"
+        Gender:
+          type: string
+          example: "Female"
+        Phn_no:
+          type: string
+          example: "987-654-3210"
+        Email:
+          type: string
+          format: email
+          example: "jane.doe@example.com"
+        Address:
+          type: string
+          example: "123 Main St, Anytown"
+    Payment:
+      type: object
+      properties:
+        Payment_id:
+          type: string
+          example: "PAY001"
+        Bill_id:
+          type: string
+          example: "B001"
+        Payment_date:
+          type: string
+          format: date
+          example: "2025-01-01"
+        Amount:
+          type: number
+          format: float
+          example: 500.00
+        Payment_method:
+          type: string
+          example: "Credit Card"
+        Transaction_id:
+          type: string
+          example: "TXN12345"
+    PaymentInput:
+      type: object
+      properties:
+        Payment_id:
+          type: string
+          example: "PAY001"
+          description: Optional for POST, required for PUT
+        Bill_id:
+          type: string
+          example: "B001"
+        Payment_date:
+          type: string
+          format: date
+          example: "2025-01-01"
+        Amount:
+          type: number
+          format: float
+          example: 500.00
+        Payment_method:
+          type: string
+          example: "Credit Card"
+        Transaction_id:
+          type: string
+          example: "TXN12345"
+    PrescriptionItem:
+      type: object
+      properties:
+        Prescription_item_id:
+          type: string
+          example: "PSI001"
+        Prescription_id:
+          type: string
+          example: "PS001"
+        Product_id:
+          type: string
+          example: "PROD001"
+        Dosage:
+          type: string
+          example: "1 tablet daily"
+        Quantity:
+          type: integer
+          example: 30
+        Instructions:
+          type: string
+          example: "Take with food"
+    PrescriptionItemInput:
+      type: object
+      properties:
+        Prescription_item_id:
+          type: string
+          example: "PSI001"
+          description: Optional for POST, required for PUT
+        Prescription_id:
+          type: string
+          example: "PS001"
+        Product_id:
+          type: string
+          example: "PROD001"
+        Dosage:
+          type: string
+          example: "1 tablet daily"
+        Quantity:
+          type: integer
+          example: 30
+        Instructions:
+          type: string
+          example: "Take with food"
+    Prescription:
+      type: object
+      properties:
+        Prescription_id:
+          type: string
+          example: "PS001"
+        Patient_id:
+          type: string
+          example: "P001"
+        Doctor_id:
+          type: string
+          example: "D001"
+        Prescription_date:
+          type: string
+          format: date
+          example: "2025-01-01"
+        Notes:
+          type: string
+          example: "Patient needs follow-up in 2 weeks"
+    PrescriptionInput:
+      type: object
+      properties:
+        Prescription_id:
+          type: string
+          example: "PS001"
+          description: Optional for POST, required for PUT
+        Patient_id:
+          type: string
+          example: "P001"
+        Doctor_id:
+          type: string
+          example: "D001"
+        Prescription_date:
+          type: string
+          format: date
+          example: "2025-01-01"
+        Notes:
+          type: string
+          example: "Patient needs follow-up in 2 weeks"
+    ProductBatch:
+      type: object
+      properties:
+        Batch_id:
+          type: string
+          example: "BAT001"
+        Product_id:
+          type: string
+          example: "PROD001"
+        Manufacture_date:
+          type: string
+          format: date
+          example: "2024-01-01"
+        Expiry_date:
+          type: string
+          format: date
+          example: "2026-01-01"
+        Quantity:
+          type: integer
+          example: 100
+        Unit_cost:
+          type: number
+          format: float
+          example: 50.25
+    ProductBatchInput:
+      type: object
+      properties:
+        Batch_id:
+          type: string
+          example: "BAT001"
+          description: Optional for POST, required for PUT
+        Product_id:
+          type: string
+          example: "PROD001"
+        Manufacture_date:
+          type: string
+          format: date
+          example: "2024-01-01"
+        Expiry_date:
+          type: string
+          format: date
+          example: "2026-01-01"
+        Quantity:
+          type: integer
+          example: 100
+        Unit_cost:
+          type: number
+          format: float
+          example: 50.25
+    Product:
+      type: object
+      properties:
+        Product_id:
+          type: string
+          example: "PROD001"
+        Product_name:
+          type: string
+          example: "Amoxicillin"
+        Description:
+          type: string
+          example: "Antibiotic"
+        Category:
+          type: string
+          example: "Medication"
+        Unit_price:
+          type: number
+          format: float
+          example: 10.50
+        Stock_quantity:
+          type: integer
+          example: 500
+    ProductInput:
+      type: object
+      properties:
+        Product_id:
+          type: string
+          example: "PROD001"
+          description: Optional for POST, required for PUT
+        Product_name:
+          type: string
+          example: "Amoxicillin"
+        Description:
+          type: string
+          example: "Antibiotic"
+        Category:
+          type: string
+          example: "Medication"
+        Unit_price:
+          type: number
+          format: float
+          example: 10.50
+        Stock_quantity:
+          type: integer
+          example: 500
+    PurchaseOrder:
+      type: object
+      properties:
+        Po_id:
+          type: string
+          example: "PO001"
+        Vendor_id:
+          type: string
+          example: "V001"
+        Order_date:
+          type: string
+          format: date
+          example: "2025-01-01"
+        Total_amount:
+          type: number
+          format: float
+          example: 1000.00
+        Status:
+          type: string
+          example: "Pending"
+    PurchaseOrderInput:
+      type: object
+      properties:
+        Po_id:
+          type: string
+          example: "PO001"
+          description: Optional for POST, required for PUT
+        Vendor_id:
+          type: string
+          example: "V001"
+        Order_date:
+          type: string
+          format: date
+          example: "2025-01-01"
+        Total_amount:
+          type: number
+          format: float
+          example: 1000.00
+        Status:
+          type: string
+          example: "Pending"
+    PurchaseOrderItem:
+      type: object
+      properties:
+        Po_item_id:
+          type: string
+          example: "POI001"
+        Po_id:
+          type: string
+          example: "PO001"
+        Product_id:
+          type: string
+          example: "PROD001"
+        Quantity:
+          type: integer
+          example: 10
+        Unit_price:
+          type: number
+          format: float
+          example: 9.50
+        Total_price:
+          type: number
+          format: float
+          example: 95.00
+    PurchaseOrderItemInput:
+      type: object
+      properties:
+        Po_item_id:
+          type: string
+          example: "POI001"
+          description: Optional for POST, required for PUT
+        Po_id:
+          type: string
+          example: "PO001"
+        Product_id:
+          type: string
+          example: "PROD001"
+        Quantity:
+          type: integer
+          example: 10
+        Unit_price:
+          type: number
+          format: float
+          example: 9.50
+        Total_price:
+          type: number
+          format: float
+          example: 95.00
+    Staff:
+      type: object
+      properties:
+        Staff_id:
+          type: string
+          example: "S001"
+        First_name:
+          type: string
+          example: "Alice"
+        Last_name:
+          type: string
+          example: "Smith"
+        Role_id:
+          type: string
+          example: "R001"
+        Phone_number:
+          type: string
+          example: "111-222-3333"
+        Email:
+          type: string
+          format: email
+          example: "alice.smith@example.com"
+    StaffInput:
+      type: object
+      properties:
+        Staff_id:
+          type: string
+          example: "S001"
+          description: Optional for POST, required for PUT
+        First_name:
+          type: string
+          example: "Alice"
+        Last_name:
+          type: string
+          example: "Smith"
+        Role_id:
+          type: string
+          example: "R001"
+        Phone_number:
+          type: string
+          example: "111-222-3333"
+        Email:
+          type: string
+          format: email
+          example: "alice.smith@example.com"
+    StaffRole:
+      type: object
+      properties:
+        Role_id:
+          type: string
+          example: "R001"
+        Role_name:
+          type: string
+          example: "Nurse"
+    StaffRoleInput:
+      type: object
+      properties:
+        Role_id:
+          type: string
+          example: "R001"
+          description: Optional for POST, required for PUT
+        Role_name:
+          type: string
+          example: "Nurse"
+    StockLedger:
+      type: object
+      properties:
+        Ledger_id:
+          type: string
+          example: "L001"
+        Product_id:
+          type: string
+          example: "PROD001"
+        Batch_id:
+          type: string
+          example: "BAT001"
+        Change_in_quantity:
+          type: integer
+          example: -10
+        Last_updated:
+          type: string
+          format: date-time
+          example: "2025-01-01T12:00:00Z"
+    StockLedgerInput:
+      type: object
+      properties:
+        Ledger_id:
+          type: string
+          example: "L001"
+          description: Optional for POST, required for PUT
+        Product_id:
+          type: string
+          example: "PROD001"
+        Batch_id:
+          type: string
+          example: "BAT001"
+        Change_in_quantity:
+          type: integer
+          example: -10
+    Vendor:
+      type: object
+      properties:
+        Vendor_id:
+          type: string
+          example: "V001"
+        Vendor_name:
+          type: string
+          example: "PharmaSupply Co."
+        Contact_person:
+          type: string
+          example: "Mr. Supplier"
+        Phone_number:
+          type: string
+          example: "555-123-4567"
+        Email:
+          type: string
+          format: email
+          example: "supplier@pharmasupply.com"
+    VendorInput:
+      type: object
+      properties:
+        Vendor_id:
+          type: string
+          example: "V001"
+          description: Optional for POST, required for PUT
+        Vendor_name:
+          type: string
+          example: "PharmaSupply Co."
+        Contact_person:
+          type: string
+          example: "Mr. Supplier"
+        Phone_number:
+          type: string
+          example: "555-123-4567"
+        Email:
+          type: string
+          format: email
+          example: "supplier@pharmasupply.com"
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-api-key
+    FirebaseIdToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
